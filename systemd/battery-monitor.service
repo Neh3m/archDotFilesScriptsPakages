@@ -1,0 +1,10 @@
+[Unit]
+Description=Battery Notification Monitor
+
+[Service]
+ExecStart=%h/.local/bin/battery-monitor
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

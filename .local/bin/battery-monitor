@@ -1,0 +1,46 @@
+#!/bin/bash
+
+BATTERY=$(find /sys/class/power_supply -maxdepth 1 -name 'BAT*' | head -n 1)
+
+if [[ -z "$BATTERY" ]]; then
+    exit 1
+fi
+
+LAST_STATUS=""
+LOW_NOTIFIED=0
+
+while true; do
+    STATUS=$(cat "$BATTERY/status")
+    CAPACITY=$(cat "$BATTERY/capacity")
+
+    # Notify when charging starts
+    if [[ "$STATUS" == "Charging" && "$LAST_STATUS" != "Charging" ]]; then
+        notify-send -u normal \
+            "⚡ Laptop charging" \
+            "Battery is now charging. Current level: ${CAPACITY}%"
+    fi
+
+    # Notify when disconnected
+    if [[ "$STATUS" == "Discharging" && "$LAST_STATUS" == "Charging" ]]; then
+        notify-send -u normal \
+            "🔌 Charger disconnected" \
+            "Laptop is running on battery."
+    fi
+
+    # Low battery warning
+    if [[ "$STATUS" == "Discharging" && "$CAPACITY" -le 20 && "$LOW_NOTIFIED" -eq 0 ]]; then
+        notify-send -u critical \
+            "🪫 LOW BATTERY!" \
+            "Battery is at ${CAPACITY}%. Connect your charger."
+        LOW_NOTIFIED=1
+    fi
+
+    # Reset warning after charging or recovering above 25%
+    if [[ "$STATUS" == "Charging" || "$CAPACITY" -gt 25 ]]; then
+        LOW_NOTIFIED=0
+    fi
+
+    LAST_STATUS="$STATUS"
+
+    sleep 15
+done
